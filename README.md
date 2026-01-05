@@ -1,6 +1,6 @@
-## DemoQA Auth Tests (Login + Registration) — Java/Selenium Cucumber-TestNG Framework
+## DemoQA Auth Automation Suite
 
-### Task (what’s covered)
+### What’s covered
 Automate DemoQA authentication behaviors:
 - **Login**: success path (Profile + username), invalid credentials (exact error message)
 - **Registration**:
@@ -9,7 +9,7 @@ Automate DemoQA authentication behaviors:
   - UI **reCAPTCHA** validation message
   - **Password rules** validation via the Account API (deterministic, matches DemoQA rules)
 
-### Action (how it’s built)
+### How it’s built
 - **Stack**: Java 25, Selenium 4, Cucumber (Gherkin), TestNG, Maven, WebDriverManager
 - **Architecture (POM)**:
   - `com.demoqa.base`: thread-local driver + common page helpers
@@ -24,7 +24,7 @@ Automate DemoQA authentication behaviors:
   - Masterthought: `target/cucumber-html-reports/`
 - **CI**: GitHub Actions runs `mvn -B clean verify` and uploads reports as artifacts
 
-### Result (why it’s useful)
+### Why it’s useful
 - **Maintainable**: stable locators + POM boundaries + reusable steps
 - **CI-stable**: avoids CAPTCHA-flaky UI registration while still validating registration rules
 - **Debug-friendly**: screenshot automatically attached on failure
