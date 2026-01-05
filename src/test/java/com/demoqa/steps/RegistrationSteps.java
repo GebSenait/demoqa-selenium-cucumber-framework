@@ -1,258 +1,125 @@
 package com.demoqa.steps;
 
-import com.demoqa.base.TestBase;
 import com.demoqa.pages.LoginPage;
-import com.demoqa.pages.RegistrationPage;
-import io.cucumber.java.en.And;
+import com.demoqa.pages.RegisterPage;
+import com.demoqa.utils.ApiResult;
+import com.demoqa.utils.ConfigReader;
+import com.demoqa.utils.DemoqaAccountApi;
+import com.demoqa.utils.TestContext;
+import com.demoqa.utils.TestDataFactory;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
-import org.openqa.selenium.WebDriver;
 import org.testng.Assert;
 
-/**
- * Step definitions for Registration feature scenarios
- */
 public class RegistrationSteps {
-    private WebDriver driver;
-    private RegistrationPage registrationPage;
-    private LoginPage loginPage;
+    private final RegisterPage registerPage = new RegisterPage();
+    private final LoginPage loginPage = new LoginPage();
 
-    public RegistrationSteps() {
-        this.driver = TestBase.getDriver();
+    @Given("a new unique user is created via the DemoQA Account API")
+    public void aNewUniqueUserIsCreatedViaTheDemoqaAccountApi() {
+        aNewUniqueUserIsCreatedViaTheDemoqaAccountApiWithPassword(TestDataFactory.validPassword());
     }
 
-    @Given("I navigate to the DemoQA registration page")
-    public void iNavigateToTheDemoQARegistrationPage() {
-        registrationPage = new RegistrationPage(driver);
-        registrationPage.navigateToRegistrationPage();
+    @Given("a new unique user is created via the DemoQA Account API with password {string}")
+    public void aNewUniqueUserIsCreatedViaTheDemoqaAccountApiWithPassword(String password) {
+        String baseUrl = ConfigReader.get("baseUrl");
+        String username = TestDataFactory.uniqueUsername();
+
+        DemoqaAccountApi.createUser(baseUrl, username, password);
+        TestContext.get().setUsername(username);
+        TestContext.get().setPassword(password);
     }
 
-    @When("I enter first name {string}, last name {string}, username {string} and password {string}")
-    public void iEnterFirstNameLastNameUsernameAndPassword(String firstName, String lastName, 
-                                                           String username, String password) {
-        registrationPage.enterFirstName(firstName);
-        registrationPage.enterLastName(lastName);
-        registrationPage.enterUserName(username);
-        registrationPage.enterPassword(password);
+    @When("the user navigates to the login page")
+    public void theUserNavigatesToTheLoginPage() {
+        loginPage.open();
     }
 
-    @And("I click on the register button")
-    public void iClickOnTheRegisterButton() {
-        registrationPage.clickRegisterButton();
+    @When("the user logs in with the newly created account")
+    public void theUserLogsInWithTheNewlyCreatedAccount() {
+        loginPage.login(TestContext.get().getUsername(), TestContext.get().getPassword());
     }
 
-    @Then("I should see a success message or be redirected to login page")
-    public void iShouldSeeASuccessMessageOrBeRedirectedToLoginPage() {
+    @Given("the user is on the registration page")
+    public void theUserIsOnTheRegistrationPage() {
+        registerPage.open();
+    }
+
+    @When("the user attempts to register with email {string} and password {string}")
+    public void theUserAttemptsToRegisterWithEmailAndPassword(String email, String password) {
         try {
-            Thread.sleep(3000); // Wait for registration processing
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-        
-        String currentUrl = driver.getCurrentUrl();
-        // Success can be either a redirect to login page or staying on register page with success message
-        Assert.assertTrue(
-            currentUrl.contains("login") || currentUrl.contains("register"),
-            "After successful registration, should see success or be redirected to login"
-        );
-    }
-
-    @And("the registration should be completed successfully")
-    public void theRegistrationShouldBeCompletedSuccessfully() {
-        // Verify no error message is displayed
-        boolean hasError = registrationPage.isErrorMessageDisplayed();
-        String currentUrl = driver.getCurrentUrl();
-        
-        // Success if redirected to login or no error message shown
-        boolean isSuccess = currentUrl.contains("login") || !hasError;
-        Assert.assertTrue(isSuccess, "Registration should complete successfully");
-    }
-
-    @When("I leave the first name field empty")
-    public void iLeaveTheFirstNameFieldEmpty() {
-        Assert.assertTrue(registrationPage.isFirstNameFieldEmpty(), "First name field should be empty");
-    }
-
-    @And("I enter last name {string}, username {string} and password {string}")
-    public void iEnterLastNameUsernameAndPassword(String lastName, String username, String password) {
-        registrationPage.enterLastName(lastName);
-        registrationPage.enterUserName(username);
-        registrationPage.enterPassword(password);
-    }
-
-    @Then("I should see validation error for first name field")
-    public void iShouldSeeValidationErrorForFirstNameField() {
-        String validationMessage = registrationPage.getFirstNameValidationMessage();
-        Assert.assertTrue(
-            registrationPage.isFirstNameFieldEmpty() || validationMessage != null,
-            "First name field should show validation error"
-        );
-    }
-
-    @And("the registration should not be completed")
-    public void theRegistrationShouldNotBeCompleted() {
-        String currentUrl = driver.getCurrentUrl();
-        Assert.assertTrue(
-            currentUrl.contains("register"),
-            "Registration should not complete, should remain on registration page"
-        );
-    }
-
-    @When("I enter first name {string}")
-    public void iEnterFirstName(String firstName) {
-        registrationPage.enterFirstName(firstName);
-    }
-
-    @And("I leave the last name field empty")
-    public void iLeaveTheLastNameFieldEmpty() {
-        Assert.assertTrue(registrationPage.isLastNameFieldEmpty(), "Last name field should be empty");
-    }
-
-    @And("I enter username {string} and password {string}")
-    public void iEnterUsernameAndPassword(String username, String password) {
-        registrationPage.enterUserName(username);
-        registrationPage.enterPassword(password);
-    }
-
-    @Then("I should see validation error for last name field")
-    public void iShouldSeeValidationErrorForLastNameField() {
-        String validationMessage = registrationPage.getLastNameValidationMessage();
-        Assert.assertTrue(
-            registrationPage.isLastNameFieldEmpty() || validationMessage != null,
-            "Last name field should show validation error"
-        );
-    }
-
-    @When("I enter first name {string} and last name {string}")
-    public void iEnterFirstNameAndLastName(String firstName, String lastName) {
-        registrationPage.enterFirstName(firstName);
-        registrationPage.enterLastName(lastName);
-    }
-
-    @And("I leave the username field empty")
-    public void iLeaveTheUsernameFieldEmpty() {
-        Assert.assertTrue(registrationPage.isUserNameFieldEmpty(), "Username field should be empty");
-    }
-
-    @And("I enter password {string}")
-    public void iEnterPassword(String password) {
-        registrationPage.enterPassword(password);
-    }
-
-    @Then("I should see validation error for username field")
-    public void iShouldSeeValidationErrorForUsernameField() {
-        String validationMessage = registrationPage.getUserNameValidationMessage();
-        Assert.assertTrue(
-            registrationPage.isUserNameFieldEmpty() || validationMessage != null,
-            "Username field should show validation error"
-        );
-    }
-
-    @When("I enter first name {string}, last name {string} and username {string}")
-    public void iEnterFirstNameLastNameAndUsername(String firstName, String lastName, String username) {
-        registrationPage.enterFirstName(firstName);
-        registrationPage.enterLastName(lastName);
-        registrationPage.enterUserName(username);
-    }
-
-    @And("I leave the password field empty")
-    public void iLeaveThePasswordFieldEmpty() {
-        Assert.assertTrue(registrationPage.isPasswordFieldEmpty(), "Password field should be empty");
-    }
-
-    @Then("I should see validation error for password field")
-    public void iShouldSeeValidationErrorForPasswordField() {
-        String validationMessage = registrationPage.getPasswordValidationMessage();
-        Assert.assertTrue(
-            registrationPage.isPasswordFieldEmpty() || validationMessage != null,
-            "Password field should show validation error"
-        );
-    }
-
-    @When("I leave all mandatory fields empty")
-    public void iLeaveAllMandatoryFieldsEmpty() {
-        Assert.assertTrue(registrationPage.isFirstNameFieldEmpty(), "First name field should be empty");
-        Assert.assertTrue(registrationPage.isLastNameFieldEmpty(), "Last name field should be empty");
-        Assert.assertTrue(registrationPage.isUserNameFieldEmpty(), "Username field should be empty");
-        Assert.assertTrue(registrationPage.isPasswordFieldEmpty(), "Password field should be empty");
-    }
-
-    @Then("I should see validation errors for all mandatory fields")
-    public void iShouldSeeValidationErrorsForAllMandatoryFields() {
-        String firstNameValidation = registrationPage.getFirstNameValidationMessage();
-        String lastNameValidation = registrationPage.getLastNameValidationMessage();
-        String userNameValidation = registrationPage.getUserNameValidationMessage();
-        String passwordValidation = registrationPage.getPasswordValidationMessage();
-        
-        boolean allHaveErrors = 
-            (registrationPage.isFirstNameFieldEmpty() || firstNameValidation != null) &&
-            (registrationPage.isLastNameFieldEmpty() || lastNameValidation != null) &&
-            (registrationPage.isUserNameFieldEmpty() || userNameValidation != null) &&
-            (registrationPage.isPasswordFieldEmpty() || passwordValidation != null);
-        
-        Assert.assertTrue(allHaveErrors, "All mandatory fields should show validation errors");
-    }
-
-    @Then("I should see validation error indicating invalid username format")
-    public void iShouldSeeValidationErrorIndicatingInvalidUsernameFormat() {
-        // Check if error message is displayed or validation message exists
-        boolean hasError = registrationPage.isErrorMessageDisplayed();
-        String userNameValidation = registrationPage.getUserNameValidationMessage();
-        
-        Assert.assertTrue(
-            hasError || userNameValidation != null,
-            "Should see validation error for invalid username format"
-        );
-    }
-
-    @Then("I should see validation error indicating password requirements not met")
-    public void iShouldSeeValidationErrorIndicatingPasswordRequirementsNotMet() {
-        boolean hasError = registrationPage.isErrorMessageDisplayed();
-        String passwordValidation = registrationPage.getPasswordValidationMessage();
-        
-        Assert.assertTrue(
-            hasError || passwordValidation != null,
-            "Should see validation error for password requirements"
-        );
-    }
-
-    @Then("I should see an error message indicating username already exists")
-    public void iShouldSeeAnErrorMessageIndicatingUsernameAlreadyExists() {
-        try {
-            Thread.sleep(2000); // Wait for error message
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-        
-        Assert.assertTrue(
-            registrationPage.isErrorMessageDisplayed(),
-            "Error message indicating duplicate username should be displayed"
-        );
-        
-        String errorMessage = registrationPage.getErrorMessage();
-        Assert.assertFalse(errorMessage.isEmpty(), "Error message should not be empty");
-    }
-
-    @When("I click on the {string} button")
-    public void iClickOnTheButton(String buttonName) {
-        if ("Back to Login".equalsIgnoreCase(buttonName)) {
-            registrationPage.clickBackToLoginButton();
+            registerPage.attemptRegisterUsingEmailAsUsername(email, password);
+        } catch (IllegalArgumentException e) {
+            TestContext.get().setValidationError(e.getMessage());
         }
     }
 
-    @Then("I should be navigated to the login page")
-    public void iShouldBeNavigatedToTheLoginPage() {
-        try {
-            Thread.sleep(2000);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-        
-        String currentUrl = driver.getCurrentUrl();
+    @Then("the email format should be rejected by test data validation")
+    public void theEmailFormatShouldBeRejectedByTestDataValidation() {
+        String err = TestContext.get().getValidationError();
+        Assert.assertTrue(err != null && err.toLowerCase().contains("invalid email format"), "Expected email validation error, got: " + err);
+    }
+
+    @When("the user enters a weak password {string}")
+    public void theUserEntersAWeakPassword(String weakPassword) {
+        registerPage.enterWeakPassword(weakPassword);
+    }
+
+    @When("the user attempts to create an account via the DemoQA Account API with password {string}")
+    public void theUserAttemptsToCreateAnAccountViaTheDemoqaAccountApiWithPassword(String weakPassword) {
+        String baseUrl = ConfigReader.get("baseUrl");
+        String username = TestDataFactory.uniqueUsername();
+        ApiResult res = DemoqaAccountApi.createUserRaw(baseUrl, username, weakPassword);
+        TestContext.get().setValidationError(res.message());
+    }
+
+    @Then("the API should return a password rules validation message")
+    public void theApiShouldReturnAPasswordRulesValidationMessage() {
+        String msg = TestContext.get().getValidationError();
         Assert.assertTrue(
-            currentUrl.contains("login"),
-            "Should be navigated to login page"
+                msg != null && msg.toLowerCase().contains("passwords must have at least"),
+                "Expected password rules validation message, but got: " + msg
         );
+    }
+
+    @Then("the API error message should contain {string}")
+    public void theApiErrorMessageShouldContain(String expectedContains) {
+        String msg = TestContext.get().getValidationError();
+        Assert.assertTrue(
+                msg != null && msg.toLowerCase().contains(expectedContains.toLowerCase()),
+                "Expected API error message to contain '" + expectedContains + "', but got: " + msg
+        );
+    }
+
+    @When("the user submits the registration form with empty required fields")
+    public void theUserSubmitsTheRegistrationFormWithEmptyRequiredFields() {
+        registerPage.submitEmptyForm();
+    }
+
+    @Then("the registration form should mark required fields as invalid")
+    public void theRegistrationFormShouldMarkRequiredFieldsAsInvalid() {
+        Assert.assertTrue(registerPage.isFirstNameInvalid(), "Expected First Name to be marked invalid.");
+        Assert.assertTrue(registerPage.isLastNameInvalid(), "Expected Last Name to be marked invalid.");
+        Assert.assertTrue(registerPage.isUsernameInvalid(), "Expected Username to be marked invalid.");
+        Assert.assertTrue(registerPage.isPasswordInvalid(), "Expected Password to be marked invalid.");
+    }
+
+    @When("the user submits the registration form without completing reCaptcha using first name {string}, last name {string}, username {string}, password {string}")
+    public void theUserSubmitsTheRegistrationFormWithoutCompletingReCaptchaUsing(
+            String firstName,
+            String lastName,
+            String username,
+            String password
+    ) {
+        String actualUsername = "RANDOM".equalsIgnoreCase(username) ? TestDataFactory.uniqueUsername() : username;
+        registerPage.submitWithoutRecaptcha(firstName, lastName, actualUsername, password);
+    }
+
+    @Then("the registration page error message should be {string}")
+    public void theRegistrationPageErrorMessageShouldBe(String expected) {
+        Assert.assertEquals(registerPage.getValidationMessage().trim(), expected, "Registration page error message mismatch.");
     }
 }
+
+
