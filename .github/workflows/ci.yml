@@ -3,10 +3,21 @@ name: Java UI Automation (DemoQA)
 on:
   push:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      cucumber_tags:
+        description: 'Cucumber tag expression (e.g. @smoke)'
+        required: false
+        default: '@smoke'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - name: Checkout
@@ -19,8 +30,21 @@ jobs:
           java-version: "25"
           cache: maven
 
+      - name: Cache Selenium/WebDriverManager downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/selenium
+            ~/.wdm
+          key: ${{ runner.os }}-selenium-${{ hashFiles('pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-selenium-
+
       - name: Run tests (headless)
-        run: mvn -B clean verify -Dheadless=true
+        env:
+          # Default to @smoke for PR/push to keep CI fast; can be overridden via workflow_dispatch input.
+          CUKE_TAGS: ${{ github.event.inputs.cucumber_tags || '@smoke' }}
+        run: mvn -B -ntp clean verify -Dheadless=true -Dcucumber.filter.tags="${CUKE_TAGS}"
 
       - name: Upload reports
         if: always()
